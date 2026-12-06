@@ -1,0 +1,36 @@
+name: Job Bot
+
+on:
+  schedule:
+    - cron: '0 8 * * *'      # 08:00 UTC = 09:00 in Germany during winter time (10:00 in summer)
+  workflow_dispatch:         # lets you start it manually from the Actions tab
+
+permissions:
+  contents: write            # needed to save seen.txt back to the repo
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run job bot
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: java src/JobBot.java
+
+      - name: Save seen.txt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add seen.txt
+          git diff --staged --quiet || git commit -m "Update seen postings"
+          git push
