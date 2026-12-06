@@ -27,10 +27,11 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: java src/JobBot.java
 
-      - name: Save seen.txt
+           - name: Save seen.txt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add seen.txt
           git diff --staged --quiet || git commit -m "Update seen postings"
+          git pull --rebase origin ${{ github.ref_name }}
           git push
