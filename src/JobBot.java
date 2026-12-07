@@ -78,8 +78,8 @@ public class JobBot {
             System.err.println("Arbeitnow failed: " + e.getMessage());   // other sources keep working
         }
 
-        // seen.txt remembers which postings we already sent
-        Path seenFile = Paths.get("seen.txt");
+        // In GitHub Actions the file lives in state/ (separate branch); locally it is just seen.txt
+        Path seenFile = Paths.get(System.getenv().getOrDefault("SEEN_FILE", "seen.txt"));
         Set<String> seen = new HashSet<>();
         if (Files.exists(seenFile)) {
             seen.addAll(Files.readAllLines(seenFile, StandardCharsets.UTF_8));
@@ -118,7 +118,6 @@ public class JobBot {
         for (int page = 1; page <= ARBEITNOW_MAX_PAGES; page++) {
             String json = get("https://www.arbeitnow.com/api/job-board-api?page=" + page);
             if (json.startsWith("API error")) {
-                System.err.println("Arbeitnow: " + json.substring(0, Math.min(200, json.length())));
                 break;
             }
 

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:         # lets you start it manually from the Actions tab
 
 permissions:
-  contents: write            # needed to save seen.txt back to the repo
+  contents: write            # needed to save the seen list to the seen-data branch
 
 jobs:
   run-bot:
@@ -21,17 +21,29 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Load seen list
+        run: |
+          REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads origin seen-data; then
+            git clone --depth 1 --branch seen-data "$REPO_URL" state
+          else
+            mkdir state
+            git -C state init -b seen-data
+            git -C state remote add origin "$REPO_URL"
+          fi
+
       - name: Run job bot
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEEN_FILE: state/seen.txt
         run: java src/JobBot.java
 
-      - name: Save seen.txt
+      - name: Save seen list
         run: |
+          cd state
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add seen.txt
           git diff --staged --quiet || git commit -m "Update seen postings"
-          git pull --rebase origin ${{ github.ref_name }}
-          git push
+          git push origin seen-data

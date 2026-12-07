@@ -32,3 +32,5 @@ bin/
 log.txt
 .idea/
 *.iml
+seen.txt
+state/
